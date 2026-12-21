@@ -48,19 +48,19 @@ test('SAFENET full assistance workflow with roles and approvals', async () => {
   // register NGO provider → unverified by default
   const ngo = await call('POST', '/auth/register', null, { name: 'Ravi NGO', email: 'ngo@test.in', password: 'password123', role: 'ngo', org_name: 'Helping Hands Trust', region: REGION, phone: '9000000001' });
   assert.equal(ngo.status, 201);
-  assert.equal(ngo.body.user.verified, 0);
+  assert.equal(ngo.body.user.verified, false);
   const ngotok = ngo.body.token;
   const ngoId = ngo.body.user.id;
 
   // register first coordinator → founding coordinator, auto-verified
   const co = await call('POST', '/auth/register', null, { name: 'Meera Coordinator', email: 'co@test.in', password: 'password123', role: 'coordinator', region: REGION, phone: '9000000002' });
   assert.equal(co.status, 201);
-  assert.equal(co.body.user.verified, 1);
+  assert.equal(co.body.user.verified, true);
   const coord = co.body.token;
 
   // second coordinator is unverified until verified by an existing coordinator (no self-verification)
   const co2 = await call('POST', '/auth/register', null, { name: 'Second Coord', email: 'co2@test.in', password: 'password123', role: 'coordinator', region: REGION });
-  assert.equal(co2.body.user.verified, 0);
+  assert.equal(co2.body.user.verified, false);
   const selfVerify = await call('POST', `/providers/${co2.body.user.id}/verify`, co2.body.token, { decision: 'verified' });
   assert.equal(selfVerify.status, 403);
   const verifyCo2 = await call('POST', `/providers/${co2.body.user.id}/verify`, coord, { decision: 'verified', note: 'ID checked' });
@@ -76,7 +76,7 @@ test('SAFENET full assistance workflow with roles and approvals', async () => {
   assert.ok(pending.body.providers.some((p) => p.id === ngoId));
   const verifyNgo = await call('POST', `/providers/${ngoId}/verify`, coord, { decision: 'verified', note: 'Registration papers checked' });
   assert.equal(verifyNgo.status, 200);
-  assert.equal(verifyNgo.body.provider.verified, 1);
+  assert.equal(verifyNgo.body.provider.verified, true);
 
   // verified NGO declares stock
   const avail = await call('POST', '/availability', ngotok, { resource_type: 'food', item: 'Food packets', quantity_available: 200, unit: 'packets', status: 'available', region: REGION, note: 'Ready for pickup' });
@@ -99,11 +99,11 @@ test('SAFENET full assistance workflow with roles and approvals', async () => {
   assert.equal(ver.status, 200);
   assert.equal(ver.body.report.status, 'verified');
   assert.ok(ver.body.alert && ver.body.alert.id);
-  assert.equal(ver.body.alert.verified, 1);
+  assert.ok(ver.body.alert.verified);
 
   const alerts = await call('GET', `/alerts?include_inactive=1&region=all`, citizen);
   assert.equal(alerts.status, 200);
-  assert.ok(alerts.body.alerts.some((a) => a.id === ver.body.alert.id && a.verified === 1));
+  assert.ok(alerts.body.alerts.some((a) => a.id === ver.body.alert.id && a.verified));
 
   // citizen creates help request linked to report → resource-matching agent suggests the verified NGO
   const reqRes = await call('POST', '/requests', citizen, { type: 'food', title: 'Food for 40 families', description: 'Need food packets for families affected by flooding.', urgency: 'high', people_count: 40, region: REGION, report_id: reportId, items_needed: 'Food packets, drinking water' });
@@ -180,6 +180,10 @@ test('volunteer offer needs human approval and access control holds', async () =
   const ctok = cit.body.token;
   const co = await call('POST', '/auth/login', null, { email: 'co@test.in', password: 'password123' });
   const coord = co.body.token;
+
+  // volunteer registers skills/availability first
+  const vprof = await call('PUT', '/volunteers/me', vtok, { skills: 'driving, carrying supplies', region: REGION, availability: 'Evenings and weekends', transport: 'Bike' });
+  assert.equal(vprof.status, 200);
 
   const reqRes = await call('POST', '/requests', ctok, { type: 'supplies', title: 'Need blankets for 5 people', region: REGION, urgency: 'medium', people_count: 5 });
   assert.equal(reqRes.status, 201);
