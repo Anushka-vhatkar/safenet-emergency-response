@@ -196,9 +196,10 @@ test('volunteer offer needs human approval and access control holds', async () =
   assert.ok(vmatch, 'volunteer offer should appear as a match');
   assert.equal(vmatch.status, 'confirmed');
 
-  // offer is not yet approved → request remains open
+  // offer is confirmed by the volunteer but NOT yet approved by a coordinator
   const before = await call('GET', `/requests/${requestId}`, coord);
-  assert.equal(before.body.request.status, 'open');
+  assert.equal(before.body.request.status, 'provider_confirmed');
+  assert.notEqual(before.body.request.status, 'approved');
 
   // citizen unrelated to the request cannot approve
   const otherCit = await call('POST', '/auth/register', null, { name: 'Other Citizen', email: 'other@test.in', password: 'password123', role: 'citizen', region: REGION });
