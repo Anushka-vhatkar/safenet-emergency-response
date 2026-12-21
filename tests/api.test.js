@@ -13,7 +13,7 @@ let base;
 test.before(async () => {
   process.env.DEMO_MODE = '0';
   const app = await createApp({ dbFile: ':memory:', seed: false });
-  server = app.listen(0, '127.0.0.1');
+  server = app.listen(0, '0.0.0.0');
   await once(server, 'listening');
   base = `http://127.0.0.1:${server.address().port}/api`;
 });
