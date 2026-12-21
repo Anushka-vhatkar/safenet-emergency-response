@@ -1,0 +1,12 @@
+{
+  "name": "SAFENET — Emergency & Community Assistance",
+  "short_name": "SAFENET",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b2545",
+  "theme_color": "#0b2545",
+  "description": "Agentic AI emergency and community assistance for India",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
