@@ -6,11 +6,6 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    rollupOptions: {
-      output: {
-        manualChunks: { vendor: ['react', 'react-dom'] },
-      },
-    },
   },
   server: {
     proxy: { '/api': 'http://127.0.0.1:3000' },
